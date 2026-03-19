@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tophit AI Advisor v1</title>
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+.dark  { --bg:#0d0d14; --s1:#13131e; --s2:#1a1a28; --s3:#22222f; --b:rgba(255,255,255,0.08); --b2:rgba(255,255,255,0.15); --acc:#c8f060; --acc2:#7b6ef6; --t1:#f0ede8; --t2:#8a8899; --t3:#55546a; --ub:#1e1e2e; --ab:#161620; --ub-b:rgba(255,255,255,0.1); --ab-b:rgba(255,255,255,0.06); }
+.light { --bg:#f0eff8; --s1:#ffffff; --s2:#eaeaf5; --s3:#dcdcf0; --b:rgba(0,0,0,0.08); --b2:rgba(0,0,0,0.16); --acc:#4a6800; --acc2:#5b4ed4; --t1:#1a1a2e; --t2:#555566; --t3:#9999aa; --ub:#e4e4f8; --ab:#f4f4ff; --ub-b:rgba(0,0,0,0.09); --ab-b:rgba(0,0,0,0.05); }
+html,body { height:100%; }
+body { background:var(--bg); color:var(--t1); font-family:'Segoe UI',system-ui,sans-serif; font-size:14px; transition:background .2s,color .2s; }
+.layout { display:flex; height:100vh; overflow:hidden; }
+.sb { width:260px; min-width:260px; background:var(--s1); border-right:1px solid var(--b); display:flex; flex-direction:column; overflow:hidden; transition:background .2s; }
+.sb-top { padding:16px 14px 12px; border-bottom:1px solid var(--b); flex-shrink:0; }
+.logo { font-weight:700; font-size:12px; letter-spacing:.12em; color:var(--acc); text-transform:uppercase; }
+.logo-sub { font-size:10px; color:var(--t3); margin-top:2px; }
+.acard { margin:10px 10px 0; background:var(--s2); border:1px solid var(--b); border-radius:12px; padding:13px; flex-shrink:0; }
+.acard-lbl { font-size:10px; letter-spacing:.08em; color:var(--t3); text-transform:uppercase; margin-bottom:8px; }
+.av { width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,var(--acc2),#c8f060); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; color:#fff; margin-bottom:8px; }
+.dark .av { color:#0a0a0f; }
+.aname { font-weight:500; font-size:13px; margin-bottom:2px; }
+.agenre { font-size:11px; color:var(--acc); margin-bottom:10px; }
+.stats { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.stat { background:var(--s3); border-radius:7px; padding:7px 9px; }
+.stat-v { font-weight:700; font-size:12px; color:var(--t1); }
+.stat-k { font-size:9px; color:var(--t3); margin-top:1px; }
+.edit-btn { margin-top:9px; width:100%; background:none; border:1px solid var(--b2); border-radius:7px; color:var(--t2); font-size:10px; padding:5px 0; cursor:pointer; font-family:inherit; }
+.ep { margin:7px 10px 0; background:var(--s2); border:1px solid var(--b); border-radius:9px; padding:11px; display:none; flex-shrink:0; }
+.ep.open { display:block; }
+.ep label { display:block; font-size:10px; color:var(--t3); margin-top:8px; margin-bottom:3px; }
+.ep label:first-child { margin-top:0; }
+.ep input,.ep select { width:100%; background:var(--s3); border:1px solid var(--b); border-radius:5px; color:var(--t1); font-family:inherit; font-size:11px; padding:5px 8px; outline:none; }
+.ep select option { background:var(--s3); color:var(--t1); }
+.apply-btn { margin-top:10px; width:100%; background:rgba(200,240,96,.12); border:1px solid rgba(200,240,96,.25); color:var(--acc); border-radius:6px; font-family:inherit; font-size:11px; padding:7px 0; cursor:pointer; }
+.light .apply-btn { background:rgba(74,104,0,.1); border-color:rgba(74,104,0,.25); }
+.ps { flex:1; overflow:hidden; display:flex; flex-direction:column; padding:10px 10px 10px; min-height:0; }
+.ps-lbl { font-size:10px; color:var(--t3); letter-spacing:.07em; text-transform:uppercase; margin-bottom:6px; display:flex; align-items:center; gap:5px; cursor:pointer; user-select:none; flex-shrink:0; }
+.dot { width:5px; height:5px; border-radius:50%; background:var(--acc); }
+.pbox { flex:1; overflow-y:auto; background:var(--s2); border:1px solid var(--b); border-radius:7px; padding:10px; font-family:monospace; font-size:9.5px; color:var(--t2); line-height:1.7; white-space:pre-wrap; word-break:break-word; }
+.main { flex:1; display:flex; flex-direction:column; overflow:hidden; min-width:0; }
+.topbar { display:flex; align-items:center; justify-content:space-between; padding:0 22px; background:var(--s1); border-bottom:2px solid var(--acc); flex-shrink:0; height:50px; transition:background .2s; }
+.topbar-left { font-size:14px; font-weight:600; color:var(--t1); }
+.theme-pills { display:flex; background:var(--s2); border:1px solid var(--b2); border-radius:8px; padding:3px; gap:3px; }
+.tp { padding:6px 16px; border-radius:6px; border:none; background:none; font-family:inherit; font-size:12px; font-weight:500; color:var(--t2); cursor:pointer; transition:all .15s; }
+.tp.on { background:var(--acc); color:#0d0d14; }
+.light .tp.on { background:var(--acc2); color:#fff; }
+.subbar { padding:9px 22px; border-bottom:1px solid var(--b); display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+.subbar-title { font-size:11px; color:var(--t3); }
+.badge { font-size:10px; background:rgba(200,240,96,.1); color:var(--acc); border:1px solid rgba(200,240,96,.2); border-radius:20px; padding:3px 10px; }
+.light .badge { background:rgba(74,104,0,.08); border-color:rgba(74,104,0,.2); }
+.pinned-qs { padding:10px 22px; border-bottom:1px solid var(--b); display:flex; flex-wrap:wrap; gap:7px; flex-shrink:0; background:var(--bg); transition:background .2s; }
+.qbtn { background:var(--s2); border:1px solid var(--b); border-radius:20px; color:var(--t2); font-family:inherit; font-size:12px; padding:6px 14px; cursor:pointer; transition:border-color .15s,color .15s,background .15s; white-space:nowrap; }
+.qbtn:hover { border-color:var(--acc); color:var(--acc); }
+.msgs { flex:1; overflow-y:auto; padding:22px; display:flex; flex-direction:column; gap:15px; }
+.empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:13px; text-align:center; padding:40px; flex:1; }
+.e-icon { width:48px; height:48px; border-radius:50%; background:var(--s2); border:1px solid var(--b); display:flex; align-items:center; justify-content:center; font-size:22px; }
+.e-title { font-size:16px; font-weight:500; color:var(--t2); }
+.e-sub { font-size:13px; color:var(--t3); max-width:300px; line-height:1.6; }
+.msg { display:flex; gap:10px; max-width:600px; }
+.msg.user { align-self:flex-end; flex-direction:row-reverse; }
+.msg.ai { align-self:flex-start; }
+.mav { width:30px; height:30px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; }
+.msg.user .mav { background:linear-gradient(135deg,var(--acc2),#c8f060); color:#fff; }
+.dark .msg.user .mav { color:#0a0a0f; }
+.msg.ai .mav { background:var(--s3); color:var(--acc); border:1px solid var(--b2); }
+.mbody { display:flex; flex-direction:column; gap:3px; max-width:100%; }
+.mrole { font-size:9px; color:var(--t3); padding:0 3px; }
+.msg.user .mrole { text-align:right; }
+.bubble { padding:10px 15px; border-radius:13px; font-size:13.5px; line-height:1.65; color:var(--t1); word-break:break-word; }
+.msg.user .bubble { background:var(--ub); border:1px solid var(--ub-b); border-top-right-radius:3px; }
+.msg.ai  .bubble { background:var(--ab); border:1px solid var(--ab-b); border-top-left-radius:3px; }
+.typing { display:flex; gap:5px; padding:12px 15px; background:var(--ab); border:1px solid var(--ab-b); border-radius:13px; border-top-left-radius:3px; }
+.typing span { width:6px; height:6px; border-radius:50%; background:var(--t3); animation:tb 1.2s infinite; }
+.typing span:nth-child(2){animation-delay:.2s} .typing span:nth-child(3){animation-delay:.4s}
+@keyframes tb{0%,80%,100%{transform:translateY(0);background:var(--t3)}40%{transform:translateY(-6px);background:var(--acc)}}
+.ia { padding:14px 22px 22px; border-top:1px solid var(--b); flex-shrink:0; }
+.iw { display:flex; gap:10px; background:var(--s2); border:1px solid var(--b2); border-radius:13px; padding:10px 13px; }
+.iw:focus-within { border-color:var(--acc2); }
+.iw textarea { flex:1; background:none; border:none; outline:none; color:var(--t1); font-family:inherit; font-size:14px; resize:none; line-height:1.5; max-height:100px; overflow-y:auto; }
+.iw textarea::placeholder { color:var(--t3); }
+.sbtn { width:32px; height:32px; border-radius:50%; background:var(--acc2); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; align-self:flex-end; transition:transform .15s,opacity .15s; }
+.light .sbtn { background:var(--acc); }
+.sbtn:hover{transform:scale(1.08)} .sbtn:disabled{opacity:.3;cursor:not-allowed;transform:none}
+.hint { font-size:11px; color:var(--t3); margin-top:7px; text-align:center; }
+::-webkit-scrollbar{width:4px} ::-webkit-scrollbar-thumb{background:var(--s3);border-radius:4px}
+.hl-s{color:var(--acc2)} .hl-k{color:var(--acc)} .hl-v{color:#5b9dd4} .light .hl-v{color:#1a6aaa}
+</style>
+</head>
+<body>
+<div class="layout dark" id="app">
+  <aside class="sb">
+    <div class="sb-top">
+      <div class="logo">Tophit</div>
+      <div class="logo-sub">AI Advisor · v1 · Неделя 1</div>
+    </div>
+    <div class="acard">
+      <div class="acard-lbl">Артист (тест)</div>
+      <div class="av" id="av">МК</div>
+      <div class="aname" id="dn">Макс Климов</div>
+      <div class="agenre" id="dg">Рэп / Хип-хоп</div>
+      <div class="stats">
+        <div class="stat"><div class="stat-v" id="dp">1 200</div><div class="stat-k">прослушиваний</div></div>
+        <div class="stat"><div class="stat-v" id="ds">340</div><div class="stat-k">подписчиков</div></div>
+        <div class="stat"><div class="stat-v" id="dpl">VK+YT</div><div class="stat-k">платформы</div></div>
+        <div class="stat"><div class="stat-v">активен</div><div class="stat-k">статус</div></div>
+      </div>
+      <button class="edit-btn" onclick="toggleEdit()">Изменить артиста ↓</button>
+    </div>
+    <div class="ep" id="ep">
+      <label>Имя<input id="ei-name" value="Макс Климов"></label>
+      <label>Жанр
+        <select id="ei-genre">
+          <option>Рэп / Хип-хоп</option><option>Поп</option><option>Электронная / Dance</option>
+          <option>R&B / Soul</option><option>Рок</option><option>Инди</option>
+        </select>
+      </label>
+      <label>Платформы<input id="ei-pl" value="ВКонтакте, YouTube"></label>
+      <label>Прослушиваний<input id="ei-p" value="1200"></label>
+      <label>Подписчиков<input id="ei-s" value="340"></label>
+      <button class="apply-btn" onclick="applyArtist()">Применить и сбросить чат</button>
+    </div>
+    <div class="ps">
+      <div class="ps-lbl" onclick="togglePrompt()"><span class="dot"></span><span id="ptl">Системный промпт ▾</span></div>
+      <div class="pbox" id="pbox"></div>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">AI Советник</div>
+      <div class="theme-pills">
+        <button class="tp on" id="btn-dark"  onclick="setTheme('dark')">🌙 Тёмная</button>
+        <button class="tp"    id="btn-light" onclick="setTheme('light')">☀️ Светлая</button>
+      </div>
+    </div>
+    <div class="subbar">
+      <div class="subbar-title">Tophit · персональный советник</div>
+      <div class="badge">Неделя 1 — LLM + Промпт</div>
+    </div>
+
+    <!-- ЗАКРЕПЛЁННЫЕ ВОПРОСЫ — всегда видны -->
+    <div class="pinned-qs">
+      <button class="qbtn" onclick="sq('Как мне увеличить количество прослушиваний на стриминговых платформах?')">📈 Как набрать прослушивания?</button>
+      <button class="qbtn" onclick="sq('Как попасть в плейлисты редакторов на моих платформах?')">🎧 Попасть в плейлисты</button>
+      <button class="qbtn" onclick="sq('Какой контент мне публиковать в соцсетях чтобы привлечь новых слушателей?')">📱 Контент для соцсетей</button>
+      <button class="qbtn" onclick="sq('Как найти аудиторию которой понравится мой жанр?')">🎯 Найти свою аудиторию</button>
+      <button class="qbtn" onclick="sq('Стоит ли мне делать коллаборации и с кем?')">🤝 Коллаборации</button>
+      <button class="qbtn" onclick="sq('Как мне монетизировать свою музыку прямо сейчас?')">💰 Монетизация</button>
+    </div>
+
+    <div class="msgs" id="msgs">
+      <div class="empty" id="empty">
+        <div class="e-icon">🎵</div>
+        <div class="e-title">Привет, я твой AI советник</div>
+        <div class="e-sub">Выбери вопрос выше или напиши свой — я знаю твой жанр и платформы и дам конкретный совет.</div>
+      </div>
+    </div>
+    <div class="ia">
+      <div class="iw">
+        <textarea id="ui" rows="1" placeholder="Спроси совета по продвижению..." onkeydown="hk(event)" oninput="ar(this)"></textarea>
+        <button class="sbtn" id="sb" onclick="sendMsg()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+        </button>
+      </div>
+      <div class="hint">Enter — отправить · Shift+Enter — новая строка</div>
+    </div>
+  </main>
+</div>
+<script>
+let artist={name:'Макс Климов',genre:'Рэп / Хип-хоп',platforms:'ВКонтакте, YouTube',plays:'1200',subs:'340'};
+let history=[];
+let showPrompt=true;
+
+function setTheme(t){
+  const d=t==='dark';
+  document.getElementById('app').classList.toggle('dark',d);
+  document.getElementById('app').classList.toggle('light',!d);
+  document.getElementById('btn-dark').classList.toggle('on',d);
+  document.getElementById('btn-light').classList.toggle('on',!d);
+}
+
+function buildArtistBlock(){
+  return `=== ДАННЫЕ АРТИСТА ===
+Имя: ${artist.name}
+Жанр: ${artist.genre}
+Платформы: ${artist.platforms}
+Последний трек: ${artist.plays} прослушиваний
+Подписчиков: ${artist.subs}`;
+}
+
+function hl(text){
+  return text.split('\n').map(l=>{
+    if(l.startsWith('===')&&l.endsWith('==='))return`<span class="hl-s">${l}</span>`;
+    const ci=l.indexOf(':');
+    if(ci>0&&ci<18&&!l.startsWith('-')&&!l.match(/^\d/))return`<span class="hl-k">${l.slice(0,ci)}</span>:<span class="hl-v">${l.slice(ci+1)}</span>`;
+    return l;
+  }).join('\n');
+}
+
+function renderPrompt(){
+  const staticNote='[server] Правила + контекст Tophit — кешируется\n';
+  document.getElementById('pbox').innerHTML=
+    `<span class="hl-s">${staticNote}</span>`+hl(buildArtistBlock());
+}
+
+function initials(n){const p=n.trim().split(' ');return p.length>=2?(p[0][0]+p[1][0]).toUpperCase():n.slice(0,2).toUpperCase();}
+
+function updateCard(){
+  document.getElementById('av').textContent=initials(artist.name);
+  document.getElementById('dn').textContent=artist.name;
+  document.getElementById('dg').textContent=artist.genre;
+  document.getElementById('dp').textContent=parseInt(artist.plays).toLocaleString('ru');
+  document.getElementById('ds').textContent=parseInt(artist.subs).toLocaleString('ru');
+  document.getElementById('dpl').textContent=artist.platforms.split(',').map(p=>p.trim().slice(0,2)).join('+');
+  renderPrompt();
+}
+
+function toggleEdit(){document.getElementById('ep').classList.toggle('open');}
+
+function applyArtist(){
+  artist={
+    name:document.getElementById('ei-name').value||artist.name,
+    genre:document.getElementById('ei-genre').value,
+    platforms:document.getElementById('ei-pl').value||artist.platforms,
+    plays:document.getElementById('ei-p').value||artist.plays,
+    subs:document.getElementById('ei-s').value||artist.subs
+  };
+  history=[];updateCard();
+  document.getElementById('ep').classList.remove('open');
+  const m=document.getElementById('msgs');m.innerHTML='';
+  const d=document.createElement('div');d.className='empty';d.id='empty';
+  d.innerHTML=`<div class="e-icon">🎵</div><div class="e-title">Чат сброшен</div><div class="e-sub">Артист обновлён. Выбери вопрос выше или напиши свой.</div>`;
+  m.appendChild(d);
+}
+
+function togglePrompt(){
+  showPrompt=!showPrompt;
+  document.getElementById('pbox').style.display=showPrompt?'block':'none';
+  document.getElementById('ptl').textContent='Системный промпт '+(showPrompt?'▾':'▸');
+}
+
+async function sendMsg(txt){
+  const inp=document.getElementById('ui');
+  const text=txt||inp.value.trim();
+  if(!text)return;
+  document.getElementById('empty')?.remove();
+  inp.value='';inp.style.height='auto';
+  document.getElementById('sb').disabled=true;
+  history.push({role:'user',content:text});
+  appendMsg('user',text);
+  const typ=appendTyping();
+  try{
+    const r=await fetch('/api',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,artist,messages:history})
+    });
+    const d=await r.json();typ.remove();
+    const reply=d.content?.[0]?.text||'Нет ответа';
+    history.push({role:'assistant',content:reply});
+    appendMsg('assistant',reply);
+  }catch(e){typ.remove();appendMsg('assistant','Ошибка: '+e.message);}
+  document.getElementById('sb').disabled=false;
+}
+
+function sq(t){sendMsg(t);}
+
+function appendMsg(role,text){
+  const m=document.getElementById('msgs');
+  const el=document.createElement('div');
+  el.className='msg '+(role==='user'?'user':'ai');
+  el.innerHTML=`<div class="mav">${role==='user'?initials(artist.name):'AI'}</div><div class="mbody"><div class="mrole">${role==='user'?artist.name:'AI Советник'}</div><div class="bubble">${text.replace(/\n/g,'<br>')}</div></div>`;
+  m.appendChild(el);m.scrollTop=m.scrollHeight;
+}
+
+function appendTyping(){
+  const m=document.getElementById('msgs');
+  const el=document.createElement('div');el.className='msg ai';
+  el.innerHTML=`<div class="mav">AI</div><div class="mbody"><div class="mrole">AI Советник</div><div class="typing"><span></span><span></span><span></span></div></div>`;
+  m.appendChild(el);m.scrollTop=m.scrollHeight;return el;
+}
+
+function hk(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}}
+function ar(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,100)+'px';}
+
+updateCard();
+</script>
+</body>
+</html>
