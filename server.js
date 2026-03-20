@@ -97,7 +97,26 @@ http.createServer((req, res) => {
 
     req.on('end', () => {
 
-      const { artist, ...body } = JSON.parse(b);
+      let parsed;
+      try { parsed = JSON.parse(b); } catch(e) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Invalid JSON' }));
+        return;
+      }
+
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Invalid request body' }));
+        return;
+      }
+
+      const { artist, ...body } = parsed;
+
+      if (!artist || typeof artist !== 'object') {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Missing artist field' }));
+        return;
+      }
 
       const dynamicPart = `=== ДАННЫЕ АРТИСТА ===
 Имя: ${artist.name}
@@ -125,6 +144,8 @@ http.createServer((req, res) => {
 
           'Content-Type': 'application/json',
 
+          'Content-Length': Buffer.byteLength(bodyStr),
+
           'x-api-key': KEY,
 
           'anthropic-version': '2023-06-01',
@@ -139,14 +160,27 @@ http.createServer((req, res) => {
 
         ar.on('data', c => d += c);
 
-        ar.on('end', () => {
-
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-
-          res.end(d);
-
+        ar.on('error', e => {
+          if (!res.headersSent) {
+            res.writeHead(502, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: e.message }));
+          }
         });
 
+        ar.on('end', () => {
+          if (!res.headersSent) {
+            res.writeHead(ar.statusCode, { 'Content-Type': 'application/json' });
+          }
+          res.end(d);
+        });
+
+      });
+
+      r.on('error', e => {
+        if (!res.headersSent) {
+          res.writeHead(502, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: e.message }));
+        }
       });
 
       r.write(bodyStr);
@@ -159,10 +193,13 @@ http.createServer((req, res) => {
 
     const f = path.join(process.cwd(), req.url === '/' ? 'tophit_v4.html' : req.url);
 
-    if (fs.existsSync(f)) { res.writeHead(200); res.end(fs.readFileSync(f)); }
+    if (fs.existsSync(f)) { res.writeHead(200, { 'Cache-Control': 'no-cache' }); res.end(fs.readFileSync(f)); }
 
     else { res.writeHead(404); res.end(); }
 
   }
 
+}).on('error', e => {
+  console.error('❌ Ошибка сервера:', e.message);
+  process.exit(1);
 }).listen(3000, () => console.log('✅ Сервер запущен: http://localhost:3000/tophit_v4.html'));

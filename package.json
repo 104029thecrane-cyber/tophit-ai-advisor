@@ -1,0 +1,12 @@
+{
+  "name": "tophit-ai-advisor",
+  "version": "1.0.0",
+  "description": "Tophit AI Advisor — персональный AI советник для музыкантов",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}
