@@ -250,7 +250,8 @@ async function sendMsg(txt){
   appendMsg('user',text);
   const typ=appendTyping();
   try{
-    const r=await fetch('https://tophit-ai-advisor-production.up.railway.app/api',{
+    const apiUrl=location.hostname==='localhost'?'/api':'https://tophit-ai-advisor-production.up.railway.app/api';
+    const r=await fetch(apiUrl,{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,artist,messages:history})
     });
